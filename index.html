@@ -510,6 +510,73 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .pkl-shell, .pkl-progress-fill, .pkl-result-progress-fill { animation: none !important; }
   .pkl-choice-item, .pkl-button, .pkl-content button { transition: none !important; }
+}
+
+
+/* =====================================================
+   KARAR 1 SONRASI DÖNÜT PENCERESİ
+   ===================================================== */
+body.pkl-modal-open { overflow: hidden; }
+.pkl-modal-overlay {
+  position: fixed; inset: 0; z-index: 99999;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px; box-sizing: border-box;
+  background: rgba(16, 34, 54, .55);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  animation: pklFade .25s ease both;
+}
+.pkl-modal {
+  width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto;
+  background: #fff; border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  animation: pklPop .35s cubic-bezier(.2, .9, .3, 1.1) both;
+}
+.pkl-modal-top {
+  padding: 24px 26px 20px; color: #fff;
+  background:
+    radial-gradient(300px 160px at 105% -20%, rgba(127,224,207,.30), transparent 65%),
+    linear-gradient(135deg, var(--navy, #102236) 0%, var(--navy-2, #17324b) 100%);
+}
+.pkl-modal-chip {
+  display: inline-block; margin-bottom: 12px; padding: 5px 11px; border-radius: 999px;
+  background: rgba(127,224,207,.14); border: 1px solid rgba(127,224,207,.3);
+  color: #bdf0e6; font-size: 11px; font-weight: 800; letter-spacing: .9px;
+}
+.pkl-modal-top h2 { margin: 0 !important; padding: 0 !important; border: 0 !important;
+  color: #fff !important; font-size: 21px; font-weight: 720; letter-spacing: -.01em; }
+.pkl-modal-block { margin: 18px 22px 0; padding: 16px 18px; border-radius: 14px; }
+.pkl-modal-label { font-size: 11px; font-weight: 800; letter-spacing: 1.1px; margin-bottom: 8px; }
+.pkl-modal-block p { margin: 0 !important; font-size: 15px; line-height: 1.7; color: #22364a; }
+.pkl-modal-anlik { background: #f3f7fa; border-left: 5px solid #6b8aa6; }
+.pkl-modal-anlik .pkl-modal-label { color: #4c6b88; }
+.pkl-modal-ped { background: linear-gradient(135deg, #eef8f6, #f4faf9); border: 1px solid #cfe8e3;
+  border-left: 5px solid var(--teal, #168879); }
+.pkl-modal-ped .pkl-modal-label { color: var(--teal, #168879); }
+.pkl-modal-btn {
+  display: block; width: calc(100% - 44px); margin: 22px 22px 24px; padding: 16px 18px;
+  border: 0; border-radius: 12px; cursor: pointer;
+  background: linear-gradient(135deg, var(--teal, #168879), var(--teal-dark, #0f6f63));
+  color: #fff; font-size: 15.5px; font-weight: 750; font-family: inherit;
+  box-shadow: 0 6px 16px rgba(22,136,121,.28);
+  transition: transform .18s, box-shadow .18s;
+}
+.pkl-modal-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(22,136,121,.34); }
+.pkl-modal-btn:active { transform: scale(.99); }
+.pkl-modal-btn:focus-visible { outline: 3px solid rgba(22,136,121,.4); outline-offset: 2px; }
+@keyframes pklFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pklPop { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (max-width: 600px) {
+  .pkl-modal-overlay { align-items: flex-end; padding: 0; }
+  .pkl-modal { max-width: none; max-height: 90vh; border-radius: 20px 20px 0 0;
+    animation: pklSheet .35s cubic-bezier(.2, .9, .3, 1) both; }
+  .pkl-modal-top { padding: 22px 20px 18px; }
+  .pkl-modal-block { margin: 14px 16px 0; }
+  .pkl-modal-btn { width: calc(100% - 32px); margin: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
+}
+@keyframes pklSheet { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pkl-modal-overlay, .pkl-modal { animation: none !important; }
 }</style><script role="script" id="twine-user-script" type="text/twine-javascript">/* ===== SİSTEM AYARLARI ===== */
 
 // Apps Script web uygulamanın /exec adresini buraya yaz.
@@ -776,6 +843,142 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
     console.error("Tamamlanma kaydı gönderilemedi:", hata);
   });
 
+};
+
+
+/* =====================================================
+   KARAR 1 SONRASI DÖNÜT PENCERESİ (POP-UP)
+   Öğrenci 1. kararı verince kısa bir pencere açılır:
+   Anlık dönüt + Pedagojik yönlendirme. "Devam et" ile
+   2. video sayfasına geçilir. Metinler boşsa pencere
+   açılmaz, doğrudan devam edilir.
+   ===================================================== */
+
+setup.donut = {
+  "S1": {
+    "A": {
+      "anlik": "Sunum planlandığı gibi devam etse de arka sıralarda oyun ve ders dışı konuşmalar giderek yayılır. Ön sıralardaki bazı öğrenciler de dikkatini kaybedip görevin ne olduğunu tekrar sormaya başlar.",
+      "ped": "Ders akışını bölmemek önemlidir; ancak ekran kaynaklı dikkat dağınıklığı kendiliğinden azalmayabilir. Anlatımı kısa aralıklarla durdurup sınıfın genelini gözlemleyerek katılımı canlı tutabilirsin."
+    },
+    "B": {
+      "anlik": "Öğrencilerin çoğu dikkatini yeniden derse yöneltir ve araştırma görevine geçer. Sınıfta dolaşmaya başladığında, bazı öğrencilerin gerçekten araştırma amacıyla birden fazla sekme açtığını, bazılarının ise ders dışı sayfalara yöneldiğini fark edersin.",
+      "ped": "Teknolojiyi yasaklamak yerine öğrenme hedefiyle ilişkilendirmek sınıf içi etkileşimi güçlendirir. Gözlem sırasında hangi ekran davranışının görevle uyumlu olduğunu öğrencilerle birlikte netleştirebilirsin."
+    },
+    "C": {
+      "anlik": "Laboratuvar hızla sessizleşir ve tüm öğrenciler tek ekrana odaklanır. Ancak ders dışı içerikle ilgilenmeyen, gerçekten araştırma yapan öğrenciler de çalışmalarının kesintiye uğradığını ve kısıtlandıklarını dile getirir.",
+      "ped": "Sınıf düzenini korumak için sınır koymak anlaşılabilir bir adımdır. Ancak tek tip bir kısıtlama uygularken görevine odaklanan öğrencilerin bağımsız araştırma ihtiyacını nasıl koruyacağını da gözetmelisin."
+    }
+  },
+  "S2": {
+    "A": {
+      "anlik": "",
+      "ped": ""
+    },
+    "B": {
+      "anlik": "",
+      "ped": ""
+    },
+    "C": {
+      "anlik": "",
+      "ped": ""
+    }
+  },
+  "S3": {
+    "A": {
+      "anlik": "",
+      "ped": ""
+    },
+    "B": {
+      "anlik": "",
+      "ped": ""
+    },
+    "C": {
+      "anlik": "",
+      "ped": ""
+    }
+  },
+  "S4": {
+    "A": {
+      "anlik": "",
+      "ped": ""
+    },
+    "B": {
+      "anlik": "",
+      "ped": ""
+    },
+    "C": {
+      "anlik": "",
+      "ped": ""
+    }
+  },
+  "S5": {
+    "A": {
+      "anlik": "",
+      "ped": ""
+    },
+    "B": {
+      "anlik": "",
+      "ped": ""
+    },
+    "C": {
+      "anlik": "",
+      "ped": ""
+    }
+  },
+  "S6": {
+    "A": {
+      "anlik": "",
+      "ped": ""
+    },
+    "B": {
+      "anlik": "",
+      "ped": ""
+    },
+    "C": {
+      "anlik": "",
+      "ped": ""
+    }
+  }
+};
+
+window.k1Popup = function (senaryo, secim, sonraki) {
+  var veri = (setup.donut[senaryo] || {})[secim];
+
+  if (!veri || (!veri.anlik && !veri.ped)) {
+    Engine.play(sonraki);
+    return;
+  }
+  if ($(".pkl-modal-overlay").length) { return; }   // çift tıklamayı engelle
+
+  function blok(etiket, metin, sinif) {
+    return $('<div class="pkl-modal-block ' + sinif + '"></div>')
+      .append($('<div class="pkl-modal-label"></div>').text(etiket))
+      .append($('<p></p>').text(metin));
+  }
+
+  var $overlay = $('<div class="pkl-modal-overlay" role="dialog" aria-modal="true"></div>');
+  var $modal = $('<div class="pkl-modal"></div>');
+
+  $modal.append(
+    $('<div class="pkl-modal-top"></div>')
+      .append($('<span class="pkl-modal-chip"></span>').text("KARAR 1 · " + secim + " SEÇENEĞİ"))
+      .append($('<h2></h2>').text("Kararının ilk yansıması"))
+  );
+  if (veri.anlik) { $modal.append(blok("ANLIK DÖNÜT", veri.anlik, "pkl-modal-anlik")); }
+  if (veri.ped)   { $modal.append(blok("PEDAGOJİK YÖNLENDİRME", veri.ped, "pkl-modal-ped")); }
+
+  var $btn = $('<button type="button" class="pkl-modal-btn">Devam et</button>');
+  $modal.append($btn);
+  $overlay.append($modal);
+  $("body").append($overlay).addClass("pkl-modal-open");
+  setTimeout(function () { $btn.trigger("focus"); }, 60);
+
+  $btn.one("click", function () {
+    $overlay.remove();
+    $("body").removeClass("pkl-modal-open");
+    Engine.play(sonraki);
+    window.scrollTo(0, 0);
+  });
 };</script><tw-passagedata pid="1" name="Baslangic" tags="" position="100,525" size="100,100">&lt;div class=&quot;pkl-shell&quot;&gt;
 
   &lt;div class=&quot;pkl-header&quot;&gt;
@@ -1588,7 +1791,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;A&lt;/span&gt;
             &lt;&lt;link &quot;Sunumun bütünlüğünü bölmemek için ekranlara doğrudan müdahale etmem. Öğrencilerin kendi dikkatlerini yönetebileceklerini ve birazdan başlayacak bireysel araştırma aşamasına geçildiğinde görevlerine kendiliğinden odaklanacaklarını düşünerek konu anlatımını planladığım biçimde sürdürürüm. &quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S1&#39;,&#39;K1&#39;,&#39;A&#39;,&#39;A seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S1_V2A&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S1&#39;,&#39;A&#39;,&#39;S1_V2A&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -1596,7 +1799,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;B&lt;/span&gt;
             &lt;&lt;link &quot;Kısa bir duraklamayla dikkati toplar, araştırma hedefini ve sekme kullanım sınırlarını hatırlatırım. Anlatımı hemen kısa bir uygulama göreviyle bölerek sınıfta dolaşır, öğrencilerin ekranlarını ve arama süreçlerini yakından izleyip rehberlik ederim. &quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S1&#39;,&#39;K1&#39;,&#39;B&#39;,&#39;B seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S1_V2B&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S1&#39;,&#39;B&#39;,&#39;S1_V2B&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -1604,7 +1807,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;C&lt;/span&gt;
             &lt;&lt;link &quot;Dikkat dağınıklığının yayılmasını önlemek amacıyla tüm öğrencilerden açık sekmeleri kapatmalarını ve yalnızca tahtada yansıttığım örnek siteyi takip etmelerini isterim. Ortak anlatım tamamlanana kadar bireysel arama yapmayı geçici olarak durdururum&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S1&#39;,&#39;K1&#39;,&#39;C&#39;,&#39;C seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S1_V2C&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S1&#39;,&#39;C&#39;,&#39;S1_V2C&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -2575,7 +2778,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;A&lt;/span&gt;
             &lt;&lt;link &quot;A seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S2&#39;,&#39;K1&#39;,&#39;A&#39;,&#39;A seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S2_V2A&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S2&#39;,&#39;A&#39;,&#39;S2_V2A&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -2583,7 +2786,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;B&lt;/span&gt;
             &lt;&lt;link &quot;B seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S2&#39;,&#39;K1&#39;,&#39;B&#39;,&#39;B seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S2_V2B&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S2&#39;,&#39;B&#39;,&#39;S2_V2B&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -2591,7 +2794,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;C&lt;/span&gt;
             &lt;&lt;link &quot;C seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S2&#39;,&#39;K1&#39;,&#39;C&#39;,&#39;C seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S2_V2C&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S2&#39;,&#39;C&#39;,&#39;S2_V2C&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -3563,7 +3766,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;A&lt;/span&gt;
             &lt;&lt;link &quot;A seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S3&#39;,&#39;K1&#39;,&#39;A&#39;,&#39;A seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S3_V2A&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S3&#39;,&#39;A&#39;,&#39;S3_V2A&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -3571,7 +3774,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;B&lt;/span&gt;
             &lt;&lt;link &quot;B seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S3&#39;,&#39;K1&#39;,&#39;B&#39;,&#39;B seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S3_V2B&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S3&#39;,&#39;B&#39;,&#39;S3_V2B&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -3579,7 +3782,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;C&lt;/span&gt;
             &lt;&lt;link &quot;C seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S3&#39;,&#39;K1&#39;,&#39;C&#39;,&#39;C seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S3_V2C&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S3&#39;,&#39;C&#39;,&#39;S3_V2C&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -4551,7 +4754,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;A&lt;/span&gt;
             &lt;&lt;link &quot;A seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S4&#39;,&#39;K1&#39;,&#39;A&#39;,&#39;A seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S4_V2A&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S4&#39;,&#39;A&#39;,&#39;S4_V2A&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -4559,7 +4762,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;B&lt;/span&gt;
             &lt;&lt;link &quot;B seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S4&#39;,&#39;K1&#39;,&#39;B&#39;,&#39;B seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S4_V2B&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S4&#39;,&#39;B&#39;,&#39;S4_V2B&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -4567,7 +4770,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;C&lt;/span&gt;
             &lt;&lt;link &quot;C seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S4&#39;,&#39;K1&#39;,&#39;C&#39;,&#39;C seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S4_V2C&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S4&#39;,&#39;C&#39;,&#39;S4_V2C&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -5539,7 +5742,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;A&lt;/span&gt;
             &lt;&lt;link &quot;A seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S5&#39;,&#39;K1&#39;,&#39;A&#39;,&#39;A seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S5_V2A&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S5&#39;,&#39;A&#39;,&#39;S5_V2A&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -5547,7 +5750,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;B&lt;/span&gt;
             &lt;&lt;link &quot;B seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S5&#39;,&#39;K1&#39;,&#39;B&#39;,&#39;B seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S5_V2B&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S5&#39;,&#39;B&#39;,&#39;S5_V2B&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -5555,7 +5758,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;C&lt;/span&gt;
             &lt;&lt;link &quot;C seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S5&#39;,&#39;K1&#39;,&#39;C&#39;,&#39;C seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S5_V2C&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S5&#39;,&#39;C&#39;,&#39;S5_V2C&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -6527,7 +6730,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;A&lt;/span&gt;
             &lt;&lt;link &quot;A seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S6&#39;,&#39;K1&#39;,&#39;A&#39;,&#39;A seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S6_V2A&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S6&#39;,&#39;A&#39;,&#39;S6_V2A&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -6535,7 +6738,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;B&lt;/span&gt;
             &lt;&lt;link &quot;B seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S6&#39;,&#39;K1&#39;,&#39;B&#39;,&#39;B seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S6_V2B&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S6&#39;,&#39;B&#39;,&#39;S6_V2B&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
@@ -6543,7 +6746,7 @@ window.senaryoTamamlandiKaydet = function(senaryo) {
             &lt;span class=&quot;pkl-choice-letter&quot;&gt;C&lt;/span&gt;
             &lt;&lt;link &quot;C seçeneğinin metni&quot;&gt;&gt;
               &lt;&lt;run logEvt(&#39;S6&#39;,&#39;K1&#39;,&#39;C&#39;,&#39;C seçeneğinin metni&#39;)&gt;&gt;
-              &lt;&lt;goto &quot;S6_V2C&quot;&gt;&gt;
+              &lt;&lt;run k1Popup(&#39;S6&#39;,&#39;C&#39;,&#39;S6_V2C&#39;)&gt;&gt;
             &lt;&lt;/link&gt;&gt;
           &lt;/div&gt;
 
